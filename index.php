@@ -2,7 +2,15 @@
 
 require_once 'config.php';
 
-?>;
+$sql = "SELECT trips.*, users.name AS driver_name 
+        FROM trips 
+        JOIN users ON trips.driver_id = users.id";
+
+$result = mysqli_query($connexion, $sql);
+$trips = mysqli_fetch_all($result, MYSQLI_ASSOC);
+
+print_r($trips);
+?>
 
 
 <!DOCTYPE html>
@@ -230,25 +238,25 @@ require_once 'config.php';
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 relative">
             <button onclick="closeModal('registerModal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
             <h2 class="text-2xl font-bold text-center mb-6">Créer un compte</h2>
-            <form id="registerForm" class="space-y-4">
+            <form id="registerForm" class="space-y-4" method="POST" action="regester.php">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Nom complet</label>
-                    <input type="text" id="regName" required
+                    <input type="text" id="regName" name="name" required
                         class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                    <input type="email" id="regEmail" required
+                    <input type="email" id="regEmail" name="email" required
                         class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
-                    <input type="text" id="regPhone" required
+                    <input type="text" id="regPhone" name="phone" required
                         class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
-                    <input type="password" id="regPassword" required
+                    <input type="password" id="regPassword" name="password" required
                         class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-2.5 rounded-lg hover:bg-blue-700 transition">
@@ -266,13 +274,6 @@ require_once 'config.php';
     <script>
         // --- Données de test (en attendant MySQL/PHP) ---
         let currentUser = null;
-
-        let trips = [
-            { id: 1, departure: 'Casablanca', arrival: 'Rabat', driver: 'Ahmed', date: '2026-12-25', time: '09:00', price: 50, seats: 3 },
-            { id: 2, departure: 'Marrakech', arrival: 'Agadir', driver: 'Youssef', date: '2026-12-26', time: '08:30', price: 120, seats: 2 },
-            { id: 3, departure: 'Tanger', arrival: 'Tétouan', driver: 'Salma', date: '2026-12-27', time: '14:00', price: 40, seats: 4 },
-            { id: 4, departure: 'Fès', arrival: 'Meknès', driver: 'Karim', date: '2026-12-28', time: '10:15', price: 35, seats: 3 }
-        ];
 
         let myReservations = [
             { id: 1, trip: 'Casablanca → Rabat', seats: 1, status: 'pending' }
@@ -294,199 +295,6 @@ require_once 'config.php';
             openModal(openId);
         }
 
-        // --- Auth Simulation ---
-        document.getElementById('registerForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const name = document.getElementById('regName').value.trim();
-            currentUser = { name };
-            updateAuthUI();
-            closeModal('registerModal');
-            this.reset();
-            alert('Compte créé avec succès ! Bienvenue ' + name);
-        });
-
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const email = document.getElementById('loginEmail').value.trim();
-            const name = email.split('@')[0];
-            currentUser = { name };
-            updateAuthUI();
-            closeModal('loginModal');
-            this.reset();
-            alert('Connexion réussie !');
-        });
-
-        function logoutUser() {
-            currentUser = null;
-            updateAuthUI();
-            alert('Vous êtes déconnecté.');
-        }
-
-        function updateAuthUI() {
-            const guest = document.getElementById('guestActions');
-            const user = document.getElementById('userActions');
-            const welcome = document.getElementById('welcomeUser');
-
-            if (currentUser) {
-                guest.classList.add('hidden');
-                user.classList.remove('hidden');
-                welcome.textContent = 'Bonjour, ' + currentUser.name;
-            } else {
-                guest.classList.remove('hidden');
-                user.classList.add('hidden');
-            }
-        }
-
-        // --- Affichage des trajets ---
-        function renderTrips(list = trips) {
-            const grid = document.getElementById('tripsGrid');
-            if (list.length === 0) {
-                grid.innerHTML = '<p class="col-span-full text-center text-gray-500">Aucun trajet trouvé.</p>';
-                return;
-            }
-            grid.innerHTML = list.map(t => `
-                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-start mb-3">
-                            <h3 class="text-lg font-bold text-gray-900">${t.departure} → ${t.arrival}</h3>
-                            <span class="bg-blue-100 text-blue-700 text-sm font-semibold px-3 py-1 rounded-full">${t.price} DH</span>
-                        </div>
-                        <p class="text-sm text-gray-600 mb-1"><span class="font-medium">Conducteur :</span> ${t.driver}</p>
-                        <p class="text-sm text-gray-600 mb-1"><span class="font-medium">Date :</span> ${t.date} à ${t.time}</p>
-                        <p class="text-sm text-gray-600 mb-4"><span class="font-medium">Places restantes :</span> ${t.seats}</p>
-                    </div>
-                    <form onsubmit="reserveTrip(event, ${t.id})" class="flex gap-2">
-                        <input type="number" id="seats-${t.id}" min="1" max="${t.seats}" value="1" ${t.seats === 0 ? 'disabled' : ''}
-                            class="w-16 border border-gray-300 rounded-lg px-2 py-1.5 text-center text-sm">
-                        <button type="submit" ${t.seats === 0 ? 'disabled' : ''}
-                            class="flex-1 bg-gray-900 text-white py-2 rounded-lg hover:bg-gray-800 transition text-sm font-medium disabled:opacity-40">
-                            ${t.seats === 0 ? 'Complet' : 'Réserver'}
-                        </button>
-                    </form>
-                </div>
-            `).join('');
-        }
-
-        function renderMyTrips() {
-            const body = document.getElementById('myTripsBody');
-            body.innerHTML = trips.map(t => `
-                <tr class="border-b">
-                    <td class="py-3 px-4 font-medium">${t.departure} → ${t.arrival}</td>
-                    <td class="py-3 px-4">${t.date} à ${t.time}</td>
-                    <td class="py-3 px-4">${t.price} DH</td>
-                    <td class="py-3 px-4">${t.seats}</td>
-                    <td class="py-3 px-4 space-x-3">
-                        <button onclick="deleteTrip(${t.id})" class="text-red-600 hover:underline font-medium">Supprimer</button>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function renderReservations() {
-            const myBody = document.getElementById('myReservationsBody');
-            myBody.innerHTML = myReservations.map(r => `
-                <tr class="border-b">
-                    <td class="py-2 px-3 font-medium">${r.trip}</td>
-                    <td class="py-2 px-3">${r.seats}</td>
-                    <td class="py-2 px-3">
-                        <span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs font-semibold">${r.status}</span>
-                    </td>
-                </tr>
-            `).join('');
-
-            const recBody = document.getElementById('receivedReservationsBody');
-            recBody.innerHTML = receivedReservations.map(r => `
-                <tr class="border-b">
-                    <td class="py-2 px-3 font-medium">${r.passenger}</td>
-                    <td class="py-2 px-3">${r.trip}</td>
-                    <td class="py-2 px-3">${r.seats}</td>
-                    <td class="py-2 px-3">
-                        <select onchange="updateStatus(${r.id}, this.value)" class="border border-gray-300 rounded px-2 py-1 text-xs">
-                            <option value="pending" ${r.status === 'pending' ? 'selected' : ''}>En attente</option>
-                            <option value="confirmed" ${r.status === 'confirmed' ? 'selected' : ''}>Confirmée</option>
-                            <option value="cancelled" ${r.status === 'cancelled' ? 'selected' : ''}>Annulée</option>
-                        </select>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        // --- Actions ---
-        document.getElementById('searchForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const dep = document.getElementById('searchDeparture').value.toLowerCase().trim();
-            const arr = document.getElementById('searchArrival').value.toLowerCase().trim();
-            const date = document.getElementById('searchDate').value;
-
-            const filtered = trips.filter(t =>
-                (!dep || t.departure.toLowerCase().includes(dep)) &&
-                (!arr || t.arrival.toLowerCase().includes(arr)) &&
-                (!date || t.date === date)
-            );
-            renderTrips(filtered);
-        });
-
-        function resetSearch() {
-            document.getElementById('searchForm').reset();
-            renderTrips();
-        }
-
-        document.getElementById('publishForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const newTrip = {
-                id: Date.now(),
-                departure: document.getElementById('pubDeparture').value.trim(),
-                arrival: document.getElementById('pubArrival').value.trim(),
-                driver: currentUser ? currentUser.name : 'Anonyme',
-                date: document.getElementById('pubDate').value,
-                time: document.getElementById('pubTime').value,
-                price: parseFloat(document.getElementById('pubPrice').value),
-                seats: parseInt(document.getElementById('pubSeats').value)
-            };
-            trips.unshift(newTrip);
-            this.reset();
-            renderTrips();
-            renderMyTrips();
-            alert('Trajet publié !');
-        });
-
-        function deleteTrip(id) {
-            trips = trips.filter(t => t.id !== id);
-            renderTrips();
-            renderMyTrips();
-        }
-
-        function reserveTrip(e, tripId) {
-            e.preventDefault();
-            const seatsInput = parseInt(document.getElementById('seats-' + tripId).value);
-            const trip = trips.find(t => t.id === tripId);
-            if (!trip || seatsInput > trip.seats) return;
-
-            trip.seats -= seatsInput;
-            myReservations.unshift({
-                id: Date.now(),
-                trip: `${trip.departure} → ${trip.arrival}`,
-                seats: seatsInput,
-                status: 'pending'
-            });
-            renderTrips();
-            renderMyTrips();
-            renderReservations();
-            alert(`Réservation envoyée pour ${trip.departure} → ${trip.arrival} (${seatsInput} place(s)).`);
-        }
-
-        function updateStatus(resId, newStatus) {
-            const res = receivedReservations.find(r => r.id === resId);
-            if (res) {
-                res.status = newStatus;
-                alert('Statut mis à jour : ' + newStatus);
-            }
-        }
-
-       d // --- Initialisation ---
-        renderTrips();
-        renderMyTrips();
-        renderReservations();
     </script>
 
 </body>
