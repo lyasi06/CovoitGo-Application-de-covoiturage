@@ -13,21 +13,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit;
     }
 
-    $hash = password_hash($password, PASSWORD_DEFAULT);
+    // $hash = password_hash($password, PASSWORD_DEFAULT);
 
     try {
         $stmt = mysqli_prepare($connexion, "INSERT INTO users (name, email, phone, password) VALUES (?, ?, ?, ?)");
-        mysqli_stmt_bind_param($stmt, "ssss", $name, $email, $phone, $hash);
+        mysqli_stmt_bind_param($stmt, "ssss", $name, $email, $phone, $password);
         mysqli_stmt_execute($stmt);
 
         $_SESSION['user_id']   = mysqli_insert_id($connexion);
         $_SESSION['user_name'] = $name;
-        header("Location: ../index.php?success=registered");
+        header("Location: index.php?success=registered");
     } catch (mysqli_sql_exception $e) {
         if ($e->getCode() === 1062) {
-            header("Location: ../index.php?error=email_exists");
+            header("Location: index.php?error=email_exists");
         } else {
-            header("Location: ../index.php?error=db_error");
+            header("Location: index.php?error=db_error");
         }
     }
     exit;
